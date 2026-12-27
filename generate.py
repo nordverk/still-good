@@ -101,7 +101,7 @@ def page(lang, title, desc, body, path, faq=None):
 <span class="langs"> {nav}</span></header>
 <main>{body}</main>
 <footer class="small">{esc(L[lang]['disclaimer'])}<br>© Nordverk</footer>
-</body></html>"""
+<script data-goatcounter="https://fortfarande-bra.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>"""
 
 def product_page(item, lang):
     t, c = L[lang], CATS[item["cat"]]
@@ -179,7 +179,7 @@ def main():
 <li><a href="zh/index.html">中文 – 还能用吗？</a></li>
 <li><a href="en/index.html">English – Still Good?</a></li>
 <li><a href="app.html">Öppna verktyget / 打开查询工具 / Open the checker tool</a></li></ul>
-</main><footer class="small">© Nordverk</footer></body></html>"""
+</main><footer class="small">© Nordverk</footer><script data-goatcounter="https://fortfarande-bra.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>"""
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(root)
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
