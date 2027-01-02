@@ -78,11 +78,21 @@ a{color:#166534}h1{font-size:1.7rem;line-height:1.25;color:#14532d}h2{font-size:
 .langs a{margin-right:.8rem}ul{padding-left:1.2rem}footer{max-width:44rem;margin:0 auto;padding:1rem 1.1rem 2.5rem}
 @media(prefers-color-scheme:dark){body{background:#0c140e;color:#f0f0f0}.card{background:#16211a;border-color:#26382b}h1,h2,.brand{color:#86efac}a{color:#4ade80}.small{color:#9ca3af}}"""
 
+GC = "<script>(function(){try{if(location.hash==='#nordverk-self'){var on=localStorage.getItem('nordverk-self')==='t';localStorage.setItem('nordverk-self',on?'':'t');alert(on?'Self stats OFF / 自己的访问不再单独统计':'Self stats ON / 自己的访问将单独统计');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}var self=false;try{self=localStorage.getItem('nordverk-self')==='t'}catch(e){}window.NORDVERK_SELF=self;if(self){window.goatcounter={path:function(p){p=p||location.pathname;if(p.indexOf('/still-good/')===0||p==='/still-good')return p;return '/still-good'+(p.charAt(0)==='/'?p:'/'+p)}};}var s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter',self?'https://nordverk-self.goatcounter.com/count':'https://fortfarande-bra.goatcounter.com/count');document.body.appendChild(s)})()</script>"
+
 def esc(s): return html.escape(str(s), quote=True)
 def cap(lang): return lang.capitalize()  # Sv/Zh/En suffixes in data
 
 def page(lang, title, desc, body, path, faq=None):
     alts = "".join(f'<link rel="alternate" hreflang="{l}" href="{BASE}/{l}/{path}">' for l in LANGS)
+    xd = BASE + "/" if path == "index.html" else f"{BASE}/sv/{path}"
+    alts += f'<link rel="alternate" hreflang="x-default" href="{xd}">'
+    og = (f'<meta property="og:type" content="website"><meta property="og:site_name" content="{esc(BRAND[lang])}">'
+          f'<meta property="og:title" content="{esc(title)} | {esc(BRAND[lang])}">'
+          f'<meta property="og:description" content="{esc(desc)}">'
+          f'<meta property="og:url" content="{BASE}/{lang}/{path}">'
+          f'<meta property="og:locale" content="{"sv_SE" if lang=="sv" else "zh_CN" if lang=="zh" else "en_GB"}">'
+          '<meta name="twitter:card" content="summary">')
     faq_ld = ""
     if faq:
         faq_ld = '<script type="application/ld+json">' + json.dumps(
@@ -95,18 +105,24 @@ def page(lang, title, desc, body, path, faq=None):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)} | {esc(BRAND[lang])}</title>
 <meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{BASE}/{lang}/{path}">{alts}
+<link rel="canonical" href="{BASE}/{lang}/{path}">{alts}{og}
 <link rel="stylesheet" href="../style.css">{faq_ld}</head><body>
 <header><a class="brand" href="../{lang}/index.html">{esc(BRAND[lang])}</a>
 <span class="langs"> {nav}</span></header>
 <main>{body}</main>
 <footer class="small">{esc(L[lang]['disclaimer'])}<br>© Nordverk</footer>
-<script data-goatcounter="https://fortfarande-bra.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>"""
+{GC}</body></html>"""
+
+DUP = {l: {n for n in (x[l] for x in FOODS) if sum(1 for y in FOODS if y[l] == n) > 1} for l in LANGS}
 
 def product_page(item, lang):
     t, c = L[lang], CATS[item["cat"]]
     s = cap(lang)
     name = item[lang]
+    if name in DUP[lang]:
+        same_cat = sum(1 for y in FOODS if y[lang] == name and y["cat"] == item["cat"]) > 1
+        tag = item["sv"] if same_cat else c[lang]
+        name = f"{name}（{tag}）" if lang == "zh" else f"{name} ({tag.lower()})" 
     title = t["title"](name, item["cat"])
     marking = t[item["marking"]] if item["marking"] in ("bast", "sista") else t["none"]
     days_txt = t["days0"] if item["days"] == 0 else t["days"](item["days"])
@@ -151,12 +167,22 @@ def home_page(lang):
              "en": "Has your food, supplement or skincare passed its date? Cautious guidelines for 426 products – how long they often keep, signs they have gone bad, storage and freezing."}[lang]
     body = f"""<h1>{esc(BRAND[lang])}</h1><p>{esc(intro)}</p>
 <div class="card"><p>{esc(t['app'])}: <a href="../app.html">{esc(BRAND[lang])}</a></p></div>{secs}"""
-    return page(lang, BRAND[lang], intro, body, "index.html")
+    hometitle = {"sv": "Mat efter bäst före – går det att äta?", "zh": "食品过期还能吃吗？", "en": "Food past best before – still good?"}[lang]
+    return page(lang, hometitle, intro, body, "index.html")
+
+PRESERVE = ["app.html", "data.json", "README.md", "generate.py"]
 
 def main():
+    saved = {}
+    for f in PRESERVE:
+        p = os.path.join(OUT, f)
+        if os.path.exists(p):
+            saved[f] = open(p, "rb").read()
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
+    for f, content in saved.items():
+        open(os.path.join(OUT, f), "wb").write(content)
     open(os.path.join(OUT, "style.css"), "w", encoding="utf-8").write(CSS)
     urls = [BASE + "/"]
     for lang in LANGS:
@@ -172,23 +198,39 @@ def main():
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fortfarande bra? 还能用吗？ Still Good?</title>
 <meta name="description" content="Expired food, supplements and skincare – still good? Cautious guidelines for 426 products in Swedish, Chinese and English.">
-<link rel="canonical" href="{BASE}/"><link rel="stylesheet" href="style.css"></head><body><main>
+<link rel="canonical" href="{BASE}/"><link rel="alternate" hreflang="sv" href="{BASE}/sv/index.html"><link rel="alternate" hreflang="zh" href="{BASE}/zh/index.html"><link rel="alternate" hreflang="en" href="{BASE}/en/index.html"><link rel="alternate" hreflang="x-default" href="{BASE}/">
+<meta property="og:type" content="website"><meta property="og:title" content="Fortfarande bra? 还能用吗？ Still Good?"><meta property="og:description" content="Expired food, supplements and skincare – still good? Cautious guidelines for 426 products in Swedish, Chinese and English."><meta property="og:url" content="{BASE}/"><meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css"></head><body><main>
 <h1>Fortfarande bra? 还能用吗？ Still Good?</h1>
-<p>Har produkten passerat datumet? 产品过期了？ Past its date?</p>
+<p>Har maten, kosttillskottet eller hudvårdsprodukten passerat bäst före eller sista förbrukningsdag? Här får du försiktiga riktlinjer för 426 produkter: hur länge de ofta håller efter datumet, tecken på att de blivit dåliga, förvaring och frysning.</p>
+<p>食品、保健品或护肤品过了最佳食用日期（bäst före）或最后食用日期（sista förbrukningsdag）？这里有 426 种产品的保守原则：过期后通常还能放多久、变质迹象、储存和冷冻建议。</p>
+<p>Has your food, supplement or skincare passed its best-before or use-by date? Cautious guidelines for 426 products: how long they often keep past the date, signs they have gone bad, storage and freezing.</p>
 <ul><li><a href="sv/index.html">Svenska – Fortfarande bra?</a></li>
 <li><a href="zh/index.html">中文 – 还能用吗？</a></li>
 <li><a href="en/index.html">English – Still Good?</a></li>
 <li><a href="app.html">Öppna verktyget / 打开查询工具 / Open the checker tool</a></li></ul>
-</main><footer class="small">© Nordverk</footer><script data-goatcounter="https://fortfarande-bra.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>"""
+</main><footer class="small">© Nordverk</footer>{GC}</body></html>"""
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(root)
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"<url><loc>{u}</loc></url>" for u in urls]
+    import datetime
+    today = datetime.date.today().isoformat()
+    sm += [f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>" for u in urls]
+    sm.append(f"<url><loc>{BASE}/app.html</loc><lastmod>{today}</lastmod></url>")
     sm.append("</urlset>")
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write("\n".join(sm))
     open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write(
         f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
+    llms = ["# Still Good? / Fortfarande bra? / 还能用吗？", "",
+      "> Cautious guidelines for 426 foods, supplements and skincare products past their best-before (bäst före) or use-by (sista förbrukningsdag) date: how long they often keep, signs of spoilage, storage and freezing. In Swedish, Chinese and English. General information only, not a guarantee for a specific pack; if in doubt, throw it out.", "",
+      "## Product guides", "",
+      f"- [Swedish index]({BASE}/sv/index.html): all 426 products, grouped by category",
+      f"- [Chinese index]({BASE}/zh/index.html): 全部 426 种产品，按类别分组",
+      f"- [English index]({BASE}/en/index.html): all 426 products, grouped by category",
+      f"- [Checker tool]({BASE}/app.html): check an exact date, scan a barcode or photograph a product",
+      f"- [Sitemap]({BASE}/sitemap.xml): every product page in all three languages", ""]
+    open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8").write("\n".join(llms))
     n = sum(len(files) for _, _, files in os.walk(OUT))
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(OUT) for f in fs)
     print(f"generated {n} files, {size/1e6:.2f} MB, {len(urls)} urls")
