@@ -80,6 +80,38 @@ a{color:#166534}h1{font-size:1.7rem;line-height:1.25;color:#14532d}h2{font-size:
 
 GC = "<script>(function(){try{if(location.hash==='#nordverk-self'){var on=localStorage.getItem('nordverk-self')==='t';localStorage.setItem('nordverk-self',on?'':'t');alert(on?'Self stats OFF / 自己的访问不再单独统计':'Self stats ON / 自己的访问将单独统计');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}var self=false;try{self=localStorage.getItem('nordverk-self')==='t'}catch(e){}window.NORDVERK_SELF=self;if(self){window.goatcounter={path:function(p){p=p||location.pathname;if(p.indexOf('/still-good/')===0||p==='/still-good')return p;return '/still-good'+(p.charAt(0)==='/'?p:'/'+p)}};}var s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter',self?'https://nordverk-self.goatcounter.com/count':'https://fortfarande-bra.goatcounter.com/count');document.body.appendChild(s)})()</script>"
 
+NV = "<script>window.NV_SITE='still-good';" + r'''(function(){try{
+if(localStorage.getItem('nordverk-self')==='t')return;
+var SITE=window.NV_SITE||'unknown',start=Date.now(),visible=0,lastShow=document.hidden?0:Date.now(),interacted=false,sent=false;
+var events={},errors={},miss=[];
+function retention(){try{var today=new Date().toISOString().slice(0,10),first=localStorage.getItem('nv-first:'+SITE);
+ if(!first){localStorage.setItem('nv-first:'+SITE,today);return 'new'}
+ var age=Math.round((Date.parse(today)-Date.parse(first))/864e5);
+ return age===1?'d1':age===7?'d7':age===0?'new':'returning'}catch(e){return 'returning'}}
+var ret=retention();
+window.nvStats={
+ event:function(k,n){k=String(k).slice(0,80);events[k]=(events[k]||0)+(n||1);interacted=true},
+ error:function(k,n){k=String(k).slice(0,80);errors[k]=(errors[k]||0)+(n||1)},
+ searchMiss:function(t){if(t&&miss.length<10)miss.push(String(t).slice(0,40))},
+ complete:function(k){this.event('complete:'+k)},startTask:function(k){this.event('start:'+k)}
+};
+document.addEventListener('click',function(e){
+ var el=e.target.closest&&e.target.closest('button,a,[role=button]');if(!el)return;interacted=true;
+ var label=(el.getAttribute('aria-label')||el.textContent||'').replace(/\s+/g,' ').replace(/\d+/g,'#').trim().slice(0,60);
+ if(/分享|share|dela|مشاركة|اشتراک|wadaag/i.test(label))window.nvStats.event('share-click');
+ else if(label)window.nvStats.event('click:'+label);
+},true);
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){if(lastShow)visible+=Date.now()-lastShow;lastShow=0}
+ else lastShow=Date.now()});
+function flush(){if(sent)return;sent=true;
+ if(lastShow)visible+=Date.now()-lastShow;
+ var body=JSON.stringify({site:SITE,path:location.pathname,dwell:Math.round(visible/1000),interacted:interacted,events:events,errors:errors,searchMiss:miss,retention:ret,device:(Math.min(screen.width,screen.height)<600?'mobile':Math.min(screen.width,screen.height)<1024&&'ontouchstart'in window?'tablet':'desktop'),lang:(navigator.language||'').toLowerCase()});
+ try{if(navigator.sendBeacon&&navigator.sendBeacon('https://nordverk-stats.nordverk-app.workers.dev/collect',new Blob([body],{type:'application/json'})))return}catch(e){}
+ try{fetch('https://nordverk-stats.nordverk-app.workers.dev/collect',{method:'POST',body:body,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}}
+window.addEventListener('pagehide',flush);
+}catch(e){}})();''' + "</script>"
+
 def esc(s): return html.escape(str(s), quote=True)
 def cap(lang): return lang.capitalize()  # Sv/Zh/En suffixes in data
 
@@ -111,7 +143,7 @@ def page(lang, title, desc, body, path, faq=None):
 <span class="langs"> {nav}</span></header>
 <main>{body}</main>
 <footer class="small">{esc(L[lang]['disclaimer'])}<br>© Nordverk</footer>
-{GC}</body></html>"""
+{GC}{NV}</body></html>"""
 
 DUP = {l: {n for n in (x[l] for x in FOODS) if sum(1 for y in FOODS if y[l] == n) > 1} for l in LANGS}
 
@@ -209,7 +241,7 @@ def main():
 <li><a href="zh/index.html">中文 – 还能用吗？</a></li>
 <li><a href="en/index.html">English – Still Good?</a></li>
 <li><a href="app.html">Öppna verktyget / 打开查询工具 / Open the checker tool</a></li></ul>
-</main><footer class="small">© Nordverk</footer>{GC}</body></html>"""
+</main><footer class="small">© Nordverk</footer>{GC}{NV}</body></html>"""
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(root)
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
