@@ -1,0 +1,11 @@
+# Still Good? / Fortfarande bra? / 还能用吗？
+
+> Cautious guidelines for 426 foods, supplements and skincare products past their best-before (bäst före) or use-by (sista förbrukningsdag) date: how long they often keep, signs of spoilage, storage and freezing. In Swedish, Chinese and English. General information only, not a guarantee for a specific pack; if in doubt, throw it out.
+
+## Product guides
+
+- [Swedish index](https://nordverk.github.io/still-good/sv/index.html): all 426 products, grouped by category
+- [Chinese index](https://nordverk.github.io/still-good/zh/index.html): 全部 426 种产品，按类别分组
+- [English index](https://nordverk.github.io/still-good/en/index.html): all 426 products, grouped by category
+- [Checker tool](https://nordverk.github.io/still-good/app.html): check an exact date, scan a barcode or photograph a product
+- [Sitemap](https://nordverk.github.io/still-good/sitemap.xml): every product page in all three languages
